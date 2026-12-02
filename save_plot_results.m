@@ -98,7 +98,6 @@ function plot_results(X,U,T,suffix)
         zlim([box_center(3) - box_dim/2, box_center(3) + box_dim/2]);
 
         exportgraphics(gcf, 'drone_pos_' + string(k) + suffix + '.png', 'Resolution', 300);
-
     end
 
     ylabel('drone position over time')
