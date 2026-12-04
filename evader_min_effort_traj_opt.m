@@ -21,11 +21,6 @@ function [X, U] = unpack(z, nx, nu)
     U = reshape(z(nx * (N + 1) + 1:end), nu, N);
 end
 
-function x_dot = dubins_dynamics(x, u)
-    [pos_x, pos_y, theta] = unpack_state(x);
-    x_dot = pack_states(u(1) * cos(theta), u(1) * sin(theta), u(2));
-end
-
 %% Minimum effort cost function
 function J = min_effort_cost(z, nx, nu, T)
     % z:    decision variables
@@ -81,11 +76,13 @@ function J = avoidance_cost(z, nx, nu, T, R_avoid, c_avoid)
     J = avoid_cost + effort_cost;
 end
 
-%% Region avoidance and dynamics constraints
+%% Pursuer avoidance and dynamics constraints
 % fmincon treats the nonlinear constraints as
 %   cineq <= 0 (inequality constraints)
 %   ceq = 0    (equality constraints)
-function [cineq, ceq] = dynamics_avoid_pursuer_constraints(z, nx, nu, T, x0, xT, R_avoid, pursuer_init, evader_speed_min, evader_speed_max, pursuer_speed_max)
+function [cineq, ceq] = dynamics_avoid_pursuer_constraints( ...
+    z, nx, nu, T, x0, xT, R_avoid, pursuer_init, evader_speed_min, evader_speed_max, pursuer_speed_max ...
+)
     % z:    decision variables
     % nx:   size of state variables
     % nu:   size of input variable
@@ -94,6 +91,9 @@ function [cineq, ceq] = dynamics_avoid_pursuer_constraints(z, nx, nu, T, x0, xT,
     % xT:   desired final state
     % R_avoid: radius of avoidance of stationary point
     % pursuer_init: pursuer's initial pose (3x1)
+    % evader_speed_min: evader's minimum speed
+    % evader_speed_max: evader's maximum speed
+    % pursuer_speed_max: pursuer's maximum speed
     
     [X, U] = unpack(z, nx, nu);
     
