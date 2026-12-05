@@ -20,8 +20,7 @@ function pursuerPose_next = updatePursuerPose(pursuerPose,evaderPose,pursuerMaxS
         0
     ] + [0;0;1]*pursuerTurnRate;
     
-    % Integrate
-    % pursuerPose_next = pursuerPose + dt*pursuerVel;
+    % Integrate state with RK4
     k1 = dynamics(pursuerPose, [pursuerSpeed; pursuerTurnRate]);
     k2 = dynamics(pursuerPose + k1 * dt/2, [pursuerSpeed; pursuerTurnRate]);
     k3 = dynamics(pursuerPose + k2 * dt/2, [pursuerSpeed; pursuerTurnRate]);

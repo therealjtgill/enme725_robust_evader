@@ -186,7 +186,7 @@ u_vec = (xT(1:2) - x0(1:2)) / norm(xT(1:2) - x0(1:2));
 xT(3) = atan2(u_vec(2), u_vec(1));
 % xT(3) = -pi/2;
 
-R_avoid = 0.75;
+R_avoid = 0.4;
 
 z0 = zeros(nx * (N + 1) + nu * N + 1, 1);
 
@@ -206,8 +206,9 @@ z0(end) = t_max;
 % Optimizer settings
 phase_1_options = optimoptions('fmincon', ...
     'Algorithm','sqp', ...
+    'ConstraintTolerance',1e-5, ...
     'Display','iter', ...
-    'MaxFunctionEvaluations',1e5);
+    'MaxFunctionEvaluations',2e5);
 
 phase_2_options = optimoptions('fmincon', ...
     'Algorithm','sqp', ...
@@ -220,12 +221,21 @@ evader_speed_min = 0;
 evader_speed_max = 6.0;
 pursuer_speed_max = 6.0;
 
-pursuer_pose_init = [-4.5; -4; 0];
+pursuer_pose_init = [-4; 0; 0];
 
-[z_penalty, ~, exit_flag, ~] = fmincon(@(z) pursuer_cost(z, nx, nu, R_avoid, pursuer_pose_init, pursuer_speed_max, evader_speed_max), z0, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
+[z_solo, ~, exit_flag, ~] = fmincon(@(z) min_time_cost(z, nx, nu), z0, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
 
 if exit_flag == -2
-    disp('stopping')
+    disp('stopping from min time')
+    return;
+end
+
+z(end) = t_max;
+
+[z_penalty, ~, exit_flag, ~] = fmincon(@(z) pursuer_cost(z, nx, nu, R_avoid, pursuer_pose_init, pursuer_speed_max, evader_speed_max), z_solo, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
+
+if exit_flag == -2
+    disp('stopping from pursuer cost')
     return;
 end
 
@@ -233,9 +243,21 @@ end
 
 q = toc;
 
-% Extract state and input trajectories
+% Extract evader state and input trajectories
 [X, U, T] = unpack(z,nx,nu);
 
+%% Recalculate pursuer poses
+dt = T / N;
+pursuer_pose = pursuer_pose_init;
+pursuer_poses = [];
+for k = 1:N
+    pursuer_pose = updatePursuerPose(pursuer_pose, X(:, k), pursuer_speed_max, U(2,k), dt);
+    pursuer_poses = [pursuer_poses pursuer_pose];
+end
+
+
 %% Make plots
-plot_pursuer_evader_results(X, U, T, 0.01, pursuer_pose_init, pursuer_speed_max, evader_speed_max, 0);
+date_thing = datetime('now', 'Format', 'yyyy-MMM-dd_hh-mm-ss');
+suffix = string(date_thing);
+plot_pursuer_evader_results(X, U, pursuer_poses, T, 0.01, suffix, 0);
 % title(['Collocation, cost = ' num2str(cost_val) ', time = ' num2str(t) '[s]'],FontSize=18)
