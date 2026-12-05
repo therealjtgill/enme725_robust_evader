@@ -1,5 +1,5 @@
 %% Plotting function
-function plot_pursuer_evader_results(X, U, T, R_avoid, pursuer_init, pursuerMaxSpeed, evaderMaxSpeed, make_movie_plots)
+function plot_pursuer_evader_results(X, U, T, R_avoid, pursuer_init, pursuerMaxSpeed, evaderMaxSpeed, suffix, make_movie_plots)
     N = length(U);
     tX = linspace(0,T,N+1);
     tU = linspace(0,T,N);
@@ -51,21 +51,20 @@ function plot_pursuer_evader_results(X, U, T, R_avoid, pursuer_init, pursuerMaxS
     plot(distances);
     title("distances");
 
-    suffix = 'init';
-    figure(4);
-    evader_x_max = max(positions(1,:));
-    evader_y_max = max(positions(2,:));
-    evader_x_min = min(positions(1,:));
-    evader_y_min = min(positions(2,:));
-    pursuer_x_max = max(pursuer_positions(1,:));
-    pursuer_y_max = max(pursuer_positions(2,:));
-    pursuer_x_min = min(pursuer_positions(1,:));
-    pursuer_y_min = min(pursuer_positions(2,:));
-
-    box_min = min([evader_x_min, evader_y_min, pursuer_x_min, pursuer_y_min]);
-    box_max = max([evader_x_max, evader_y_max, pursuer_x_max, pursuer_y_max]);
-
     if make_movie_plots == 1
+        figure(4);
+        evader_x_max = max(positions(1,:));
+        evader_y_max = max(positions(2,:));
+        evader_x_min = min(positions(1,:));
+        evader_y_min = min(positions(2,:));
+        pursuer_x_max = max(pursuer_positions(1,:));
+        pursuer_y_max = max(pursuer_positions(2,:));
+        pursuer_x_min = min(pursuer_positions(1,:));
+        pursuer_y_min = min(pursuer_positions(2,:));
+    
+        box_min = min([evader_x_min, evader_y_min, pursuer_x_min, pursuer_y_min]);
+        box_max = max([evader_x_max, evader_y_max, pursuer_x_max, pursuer_y_max]);
+
         for k = 1:N
             clf;
     
@@ -78,7 +77,7 @@ function plot_pursuer_evader_results(X, U, T, R_avoid, pursuer_init, pursuerMaxS
     
             xlim([box_min,box_max]);
             ylim([box_min,box_max]);
-            exportgraphics(gcf, 'pursuer_evader_' + string(k) + suffix + '.png', 'Resolution', 300);
+            exportgraphics(gcf, 'pursuer_evader_' + string(suffix) + string(k) + '.png', 'Resolution', 300);
             % pause(0.1);
         end
     end
