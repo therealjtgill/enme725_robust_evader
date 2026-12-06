@@ -1,10 +1,14 @@
 %% Plotting function
-function plot_pursuer_evader_results(X_evader, U_evader, X_pursuer, T, R_avoid, suffix, make_movie_plots)
+function plot_pursuer_evader_results(X_evader, U_evader, X_pursuer, T, R_avoid, suffix, save_plots)
+    close all;
     N = length(U_evader);
-    % tX = linspace(0,T,N+1);
     tU = linspace(0,T,N);
-    % dt = T / N;
-    
+
+    if save_plots
+        mkdir('plots');
+        mkdir('plots/' + string(suffix));
+    end
+
     % commands
     figure(1)
     subplot(2,1,1)
@@ -16,19 +20,16 @@ function plot_pursuer_evader_results(X_evader, U_evader, X_pursuer, T, R_avoid, 
     stairs(tU, U_evader(2, :),'LineWidth',3); grid on;
     ylabel('Evader angular speed command');
     xlabel('time');
+
+    if save_plots
+        exportgraphics(gcf, 'plots/' + string(suffix) + '/evader_inputs_' + string(suffix) + '.png', 'Resolution', 300);
+    end
     
     % Sampled evader locations
     figure(2)
 
     evader_positions = X_evader(1:2, :);
     evader_angles = X_evader(3, :);
-    % 
-    % pursuer_pose = pursuer_init;
-    % pursuer_poses = [];
-    % for k = 1:N
-    %     pursuer_pose = updatePursuerPose(pursuer_pose, X_evader(:, k), pursuerMaxSpeed, U(2,k), dt);
-    %     pursuer_poses = [pursuer_poses pursuer_pose];
-    % end
 
     scatter(evader_positions(1, :), evader_positions(2, :)); hold on;
     
@@ -38,6 +39,9 @@ function plot_pursuer_evader_results(X_evader, U_evader, X_pursuer, T, R_avoid, 
     scatter(pursuer_positions(1, :), pursuer_positions(2, :));
     % p = nsidedpoly(1000, 'Center', c_avoid', 'Radius', R_avoid);
     % plot(p, 'FaceColor', 'r')
+    if save_plots
+        exportgraphics(gcf, 'plots/' + string(suffix) + '/evader_pursuer_positions_' + string(suffix) + '.png', 'Resolution', 300);
+    end
     
     fontsize(18,"points")
 
@@ -50,8 +54,11 @@ function plot_pursuer_evader_results(X_evader, U_evader, X_pursuer, T, R_avoid, 
     figure(3);
     plot(distances);
     title("distances");
+    if save_plots
+        exportgraphics(gcf, 'plots/' + string(suffix) + '/evader_pursuer_distances_' + string(suffix) + '.png', 'Resolution', 300);
+    end
 
-    if make_movie_plots == 1
+    if save_plots == 1
         figure(4);
         evader_x_max = max(evader_positions(1,:));
         evader_y_max = max(evader_positions(2,:));
@@ -72,13 +79,12 @@ function plot_pursuer_evader_results(X_evader, U_evader, X_pursuer, T, R_avoid, 
             pursuer_heading_points = [pursuer_positions(:, k), pursuer_positions(:, k) + headVec(pursuer_angles(k)) / 3];
             plot(evader_heading_points(1, :), evader_heading_points(2, :), 'white'); hold on;
             plot(pursuer_heading_points(1, :), pursuer_heading_points(2, :), 'white'); hold on;
-            scatter(positions(1,k), positions(2,k)); hold on;
+            scatter(evader_positions(1,k), evader_positions(2,k)); hold on;
             scatter(pursuer_positions(1,k), pursuer_positions(2,k));
     
             xlim([box_min,box_max]);
             ylim([box_min,box_max]);
-            exportgraphics(gcf, 'pursuer_evader_' + string(suffix) + string(k) + '.png', 'Resolution', 300);
-            % pause(0.1);
+            exportgraphics(gcf, 'plots/' + string(suffix) + '/pursuer_evader_' + string(suffix) + '.gif', 'Resolution', 300, 'Append', true);
         end
     end
 end
