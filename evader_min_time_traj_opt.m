@@ -30,11 +30,11 @@ function J = min_time_cost(z, nx, nu)
     % nu:   size of input variable
     
     [~, U, T] = unpack(z, nx, nu);
-    U_flat = reshape(U, 1, []);
-    N = length(U);
-    dt = T / N;
+    % U_flat = reshape(U, 1, []);
+    % N = length(U);
+    % dt = T / N;
 
-    J = T + 0.005 * dt * sum(U_flat.^2);
+    J = T;
 end
 
 %% Pursuer region avoidance cost function
@@ -259,5 +259,4 @@ end
 %% Make plots
 date_thing = datetime('now', 'Format', 'yyyy-MMM-dd_hh-mm-ss');
 suffix = string(date_thing);
-plot_pursuer_evader_results(X, U, pursuer_poses, T, 0.01, suffix, 0);
-% title(['Collocation, cost = ' num2str(cost_val) ', time = ' num2str(t) '[s]'],FontSize=18)
+plot_pursuer_evader_results(X, U, pursuer_poses, T, 0.01, suffix, 1);
