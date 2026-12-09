@@ -89,8 +89,7 @@ for trial= 1:5
     
     if exit_flag == -2
        disp('infeasiblelelelel')
-       [X, U, T] = unpack(z,nx,nu);
-       plot_pursuer_evader_forMC(X, U, T, 0.01, pursuer_pose_init, pursuer_speed_max,exit_flag);
+       [X, U, T] = unpack(z_penalty,nx,nu);
        
     else
         [z, cost_val,exit_flag] = fmincon(@(z) min_time_cost(z, nx, nu), z_penalty, [], [], [], [], [], [], @(z) dynamics_avoid_pursuer_constraints(z, nx, nu, x0, xT, R_avoid, pursuer_pose_init, evader_speed_min, evader_speed_max, pursuer_speed_max, t_min, t_max), phase_2_options);
