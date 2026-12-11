@@ -21,8 +21,6 @@ function plot_pursuer_evader_forMC(pose,exit_flag,evader_pose_init)
 
     xline(0, '--k', 'LineWidth', 1);
     yline(0, '--k', 'LineWidth', 1);
-    xlim([-3 3])
-    ylim([-3 3])
     fontsize(18,"points")
     drawnow;
     pause(0.05);
