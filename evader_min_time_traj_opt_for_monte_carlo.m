@@ -1,15 +1,15 @@
 %% Monte Carlo
+numTrials = 4;
+pose =zeros(2,numTrials);
 
 %% optimization parameters:
 N = 100;
 % dt = T / N;
 t_min = 0.25;
 t_max = 4;
-%% for random number
-grid_size = 0.05;
-a = 0;
-b = 3;
-n = 2;
+%% makin a grid
+
+
 
 R_avoid = 0.75;
 
@@ -31,15 +31,31 @@ evader_speed_max = 6.0;
 pursuer_speed_max = 6.0;
 
 evader_pose_init = [2.5;2.5;0];
+grid = 1;
+nbinsx = 5/grid;
 
-for trial= 1:5
+% box scaling
+jj = linspace(0.25,1,3);
+%
+u = linspace(-nbinsx/2, nbinsx/2, nbinsx);
+e = repmat(nbinsx/2, 1, nbinsx);
+
+points = evader_pose_init(1:2) + kron(jj, [u, u, -e, e; -e, e, u, u]);
+valid = points(1, :) >= 0 & points(1, :) <= 3 & points(2, :) >= 0 & points(2, :) <= 3;
+points = points(:, valid);
+
+[z_solo, ~, exit_flag, ~] = fmincon(@(z) min_time_cost(z, nx, nu), z0, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
+
+if exit_flag == -2
+    disp('stopping from min time')
+    return;
+end
+for trial= 1:numTrials
     %% generate random points along discretized space
 
-    num_steps = b/grid_size;
-    r = grid_size*randi([0 num_steps],n,1);
 
     %% Initial conditions:
-    pursuer_pose_init = [r; 0];
+    pursuer_pose_init = [points(:,trial); 0];
     
     % Boundary conditions
     nx = 3;
@@ -83,13 +99,12 @@ for trial= 1:5
     
     %% Solve NLP
     
+
     
-    
-    [z_penalty, ~, exit_flag, ~] = fmincon(@(z) pursuer_cost(z, nx, nu, R_avoid, pursuer_pose_init, pursuer_speed_max, evader_speed_max), z0, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
+    [z_penalty, ~, exit_flag, ~] = fmincon(@(z) pursuer_cost(z, nx, nu, R_avoid, pursuer_pose_init, pursuer_speed_max, evader_speed_max), z_solo, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
     
     if exit_flag == -2
        disp('infeasiblelelelel')
-       [X, U, T] = unpack(z_penalty,nx,nu);
        
     else
         [z, cost_val,exit_flag] = fmincon(@(z) min_time_cost(z, nx, nu), z_penalty, [], [], [], [], [], [], @(z) dynamics_avoid_pursuer_constraints(z, nx, nu, x0, xT, R_avoid, pursuer_pose_init, evader_speed_min, evader_speed_max, pursuer_speed_max, t_min, t_max), phase_2_options);
@@ -100,13 +115,16 @@ for trial= 1:5
         [X, U, T] = unpack(z,nx,nu);
 
         %% Make plots
-        plot_pursuer_evader_forMC(X, U, T, 0.01, pursuer_pose_init, pursuer_speed_max,exit_flag);
+        % plot_pursuer_evader_forMC(X, U, T, 0.01, pursuer_pose_init, pursuer_speed_max,exit_flag);
         % title(['Collocation, cost = ' num2str(cost_val) ', time = ' num2str(t) '[s]'],FontSize=18)
     end
     
+    pose(:,trial) = pursuer_pose_init(1:2);
 
 
 end
+plot_pursuer_evader_forMC(pose, exit_flag,evader_pose_init);
+
 
 %% Unpack named states from state vector
 function [pos_x, pos_y, theta] = unpack_state(x)
