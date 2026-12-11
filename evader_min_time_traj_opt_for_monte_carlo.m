@@ -43,9 +43,8 @@ u = linspace(-nbinsx/2, nbinsx/2, nbinsx);
 e = repmat(nbinsx/2, 1, nbinsx);
 
 points = evader_pose_init(1:2) + kron(jj, [u, u, -e, e; -e, e, u, u]);
-% cap points to not pass 3 on both axes
-valid = points(1, :) >= 0 & points(1, :) <= 3 & points(2, :) >= 0 & points(2, :) <= 3;
-points = points(:, valid);
+
+
 
 [z_solo, ~, exit_flag, ~] = fmincon(@(z) min_time_cost(z, nx, nu), z0, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
 
