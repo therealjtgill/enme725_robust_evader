@@ -32,15 +32,18 @@ pursuer_speed_max = 6.0;
 
 evader_pose_init = [2.5;2.5;0];
 grid = 1;
+%number of points along each axis of the square
 nbinsx = 5/grid;
 
 % box scaling
 jj = linspace(0.25,1,3);
-%
+%center +/-e gives the edge positions of the box
+% u is spacing between points
 u = linspace(-nbinsx/2, nbinsx/2, nbinsx);
 e = repmat(nbinsx/2, 1, nbinsx);
 
 points = evader_pose_init(1:2) + kron(jj, [u, u, -e, e; -e, e, u, u]);
+% cap points to not pass 3 on both axes
 valid = points(1, :) >= 0 & points(1, :) <= 3 & points(2, :) >= 0 & points(2, :) <= 3;
 points = points(:, valid);
 
