@@ -7,11 +7,24 @@ N = 100;
 % dt = T / N;
 t_min = 0.25;
 t_max = 4;
+
+nx = 3;
+nu = 2;
+
+% Boundary conditions
+x0 = zeros(nx, 1);
+xT = zeros(nx, 1);
+x0(3) = pi/2;
+xT(1) = -2;
+xT(2) = 2;
+
+u_vec = (xT(1:2) - x0(1:2)) / norm(xT(1:2) - x0(1:2));
+xT(3) = atan2(u_vec(2), u_vec(1));
 %% makin a grid
 
 
 
-R_avoid = 0.75;
+R_avoid = 0.3;
 
 %% Optimizer settings
 phase_1_options = optimoptions('fmincon', ...
@@ -44,6 +57,19 @@ e = repmat(nbinsx/2, 1, nbinsx);
 
 points = evader_pose_init(1:2) + kron(jj, [u, u, -e, e; -e, e, u, u]);
 
+
+z0 = zeros(nx * (N + 1) + nu * N + 1, 1);
+
+% Initial guess: linear interpolation
+for k = 0:N
+    z0(nx*k + 1: nx*(k + 1)) = x0 + (k/N)*(xT-x0);
+end
+
+% Initialize all control inputs to a constant
+z0(nx*(k + 1) + 1:end - 1) = 0;
+
+% last entry in the decision variable is the scenario execution time
+z0(end) = t_max;
 
 
 [z_solo, ~, exit_flag, ~] = fmincon(@(z) min_time_cost(z, nx, nu), z0, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
