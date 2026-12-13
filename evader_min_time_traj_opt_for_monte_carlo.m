@@ -1,6 +1,7 @@
 %% Monte Carlo
 numTrials = 4;
 pose =zeros(2,numTrials);
+flags = zeros(numTrials, 1);
 
 %% optimization parameters:
 N = 100;
@@ -30,12 +31,14 @@ R_avoid = 0.3;
 phase_1_options = optimoptions('fmincon', ...
     'Algorithm','sqp', ...
     'Display','iter', ...
-    'MaxFunctionEvaluations',2e5);
+    'MaxFunctionEvaluations',2e5, ...
+    'display', 'none');
 
 phase_2_options = optimoptions('fmincon', ...
     'Algorithm','sqp', ...
     'Display','iter', ...
-    'MaxFunctionEvaluations',1e5);
+    'MaxFunctionEvaluations',1e5, ...
+    'display', 'none');
 
 tic
 
@@ -49,7 +52,7 @@ grid = 1;
 nbinsx = 5/grid;
 
 % box scaling
-jj = linspace(0.25,1,3);
+jj = linspace(0.125,1,3);
 %center +/-e gives the edge positions of the box
 % u is spacing between points
 u = linspace(-nbinsx/2, nbinsx/2, nbinsx);
@@ -78,10 +81,12 @@ if exit_flag == -2
     disp('stopping from min time')
     return;
 end
-for trial= 1:numTrials
-    %% generate random points along discretized space
+for trial= 1:size(points, 2)
 
-
+    disp(trial);
+    if isequal(points(:, trial), [0 0]')
+        continue
+    end
     %% Initial conditions:
     pursuer_pose_init = [points(:,trial); 0];
     
@@ -130,7 +135,7 @@ for trial= 1:numTrials
 
     
     [z_penalty, ~, exit_flag, ~] = fmincon(@(z) pursuer_cost(z, nx, nu, R_avoid, pursuer_pose_init, pursuer_speed_max, evader_speed_max), z_solo, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
-    
+    flags(trial) = exit_flag;
     if exit_flag == -2
        disp('infeasiblelelelel')
        
@@ -151,7 +156,7 @@ for trial= 1:numTrials
 
 
 end
-plot_pursuer_evader_forMC(pose, exit_flag,evader_pose_init);
+plot_pursuer_evader_forMC(pose, flags,evader_pose_init);
 
 
 %% Unpack named states from state vector
