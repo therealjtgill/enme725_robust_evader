@@ -178,7 +178,7 @@ nu = 2;
 % Boundary conditions
 x0 = zeros(nx, 1);
 xT = zeros(nx, 1);
-x0(3) = 0;
+x0(3) = pi/2;
 xT(1) = -2;
 xT(2) = 2;
 
@@ -186,7 +186,7 @@ u_vec = (xT(1:2) - x0(1:2)) / norm(xT(1:2) - x0(1:2));
 xT(3) = atan2(u_vec(2), u_vec(1));
 % xT(3) = -pi/2;
 
-R_avoid = 0.4;
+R_avoid = 0.3;
 
 z0 = zeros(nx * (N + 1) + nu * N + 1, 1);
 
@@ -213,15 +213,20 @@ phase_1_options = optimoptions('fmincon', ...
 phase_2_options = optimoptions('fmincon', ...
     'Algorithm','sqp', ...
     'Display','iter', ...
-    'MaxFunctionEvaluations',1e5);
+    'MaxFunctionEvaluations',4e5);
+
+phase_3_options = optimoptions('fmincon', ...
+    'Algorithm','sqp', ...
+    'Display','iter', ...
+    'MaxFunctionEvaluations',2e5);
 
 tic
 
 evader_speed_min = 0;
 evader_speed_max = 6.0;
-pursuer_speed_max = 6.0;
+pursuer_speed_max = 6.5;
 
-pursuer_pose_init = [-4; 0; 0];
+pursuer_pose_init = [0; 2; -pi/2];
 
 [z_solo, ~, exit_flag, ~] = fmincon(@(z) min_time_cost(z, nx, nu), z0, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
 
@@ -230,16 +235,16 @@ if exit_flag == -2
     return;
 end
 
-z(end) = t_max;
+% z_solo(end) = t_max;
 
-[z_penalty, ~, exit_flag, ~] = fmincon(@(z) pursuer_cost(z, nx, nu, R_avoid, pursuer_pose_init, pursuer_speed_max, evader_speed_max), z_solo, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_1_options);
+[z_penalty, ~, exit_flag, ~] = fmincon(@(z) pursuer_cost(z, nx, nu, R_avoid, pursuer_pose_init, pursuer_speed_max, evader_speed_max), z_solo, [], [], [], [], [], [], @(z) dynamics_constraints(z, nx, nu, x0, xT, evader_speed_min, evader_speed_max, t_min, t_max), phase_2_options);
 
 if exit_flag == -2
     disp('stopping from pursuer cost')
     return;
 end
 
-[z, cost_val] = fmincon(@(z) min_time_cost(z, nx, nu), z_penalty, [], [], [], [], [], [], @(z) dynamics_avoid_pursuer_constraints(z, nx, nu, x0, xT, R_avoid, pursuer_pose_init, evader_speed_min, evader_speed_max, pursuer_speed_max, t_min, t_max), phase_2_options);
+[z, cost_val] = fmincon(@(z) min_time_cost(z, nx, nu), z_penalty, [], [], [], [], [], [], @(z) dynamics_avoid_pursuer_constraints(z, nx, nu, x0, xT, R_avoid, pursuer_pose_init, evader_speed_min, evader_speed_max, pursuer_speed_max, t_min, t_max), phase_3_options);
 
 q = toc;
 
